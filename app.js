@@ -106,7 +106,7 @@ function convolve(input, kernel, mode) {
   const padC = mode === "full" ? kc - 1 : mode === "same" || mode === "correlation" ? Math.floor(kc / 2) : 0;
   const outRows = mode === "valid" ? rows - kr + 1 : rows + padR * 2 - kr + 1;
   const outCols = mode === "valid" ? cols - kc + 1 : cols + padC * 2 - kc + 1;
-  if (outRows <= 0 || outCols <= 0) throw new Error("Valid 模式下卷積核不可大於原始矩陣");
+  if (outRows <= 0 || outCols <= 0) throw new Error("有效卷積模式下，卷積核不可大於原始矩陣");
 
   const result = [];
   const steps = [];
@@ -132,7 +132,7 @@ function convolve(input, kernel, mode) {
       const label = `位置(${r + 1},${c + 1})`;
       steps.push({
         label,
-        detail: `${label}\n\n${terms.map((t, index) => `${index ? "+" : ""}(${formatNumber(t.kval)}x${formatNumber(t.x)})`).join("\n")}\n\n=${formatNumber(sum)}`,
+        detail: `${label}\n\n${terms.map((t, index) => `${index ? "+" : ""}(${formatNumber(t.kval)}×${formatNumber(t.x)})`).join("\n")}\n\n=${formatNumber(sum)}`,
       });
       frames.push({ label, value: sum, activeCells });
     }
@@ -147,12 +147,12 @@ function plotHeatmap(matrix) {
     z: matrix,
     type: "heatmap",
     colorscale: "Viridis",
-    hovertemplate: "row %{y}, col %{x}<br>value %{z:.4f}<extra></extra>",
+    hovertemplate: "列 %{y}，欄 %{x}<br>數值 %{z:.4f}<extra></extra>",
   }], {
     margin: { t: 20, r: 20, b: 45, l: 45 },
-    xaxis: { title: "Column" },
-    yaxis: { title: "Row", autorange: "reversed" },
-  }, { responsive: true, displaylogo: false });
+    xaxis: { title: "欄" },
+    yaxis: { title: "列", autorange: "reversed" },
+  }, { responsive: true, displaylogo: false, displayModeBar: false });
 }
 
 function getSquareMatrix(target) {
@@ -187,7 +187,7 @@ function runPowerMethod(matrix) {
   const tolerance = Number(els.toleranceInput.value) || 0.0001;
   let x = Array(n).fill(1);
   let lambda = 0;
-  const lines = [`初始向量 x0 = [${x.join(", ")}]`];
+  const lines = [`初始向量 第 0 次 = [${x.join(", ")}]`];
   for (let iter = 1; iter <= 50; iter += 1) {
     const y = matrix.map((row) => row.reduce((sum, value, i) => sum + value * x[i], 0));
     const norm = Math.max(...y.map(Math.abs)) || 1;
@@ -195,35 +195,35 @@ function runPowerMethod(matrix) {
     const nextLambda = y.reduce((sum, value, i) => sum + value * nextX[i], 0) /
       nextX.reduce((sum, value) => sum + value * value, 0);
     lines.push(`\n第 ${iter} 輪`);
-    lines.push(`x${iter} = A x${iter - 1} = [${y.map((v) => formatNumber(v)).join(", ")}]`);
-    lines.push(`正規化 x${iter} = [${nextX.map((v) => formatNumber(v)).join(", ")}]`);
-    lines.push(`λ ≈ ${formatNumber(nextLambda, 6)}`);
+    lines.push(`第 ${iter} 次向量 = 矩陣乘以前一次向量 = [${y.map((v) => formatNumber(v)).join(", ")}]`);
+    lines.push(`正規化後第 ${iter} 次向量 = [${nextX.map((v) => formatNumber(v)).join(", ")}]`);
+    lines.push(`估計特徵值 ≈ ${formatNumber(nextLambda, 6)}`);
     if (Math.abs(nextLambda - lambda) < tolerance && iter > 1) {
-      return { lambda: nextLambda, vector: nextX, detail: `${lines.join("\n")}\n\n已收斂：λmax ≈ ${formatNumber(nextLambda, 6)}` };
+      return { lambda: nextLambda, vector: nextX, detail: `${lines.join("\n")}\n\n已收斂：最大特徵值 ≈ ${formatNumber(nextLambda, 6)}` };
     }
     x = nextX;
     lambda = nextLambda;
   }
-  return { lambda, vector: x, detail: `${lines.join("\n")}\n\n達到 50 輪停止：λmax ≈ ${formatNumber(lambda, 6)}` };
+  return { lambda, vector: x, detail: `${lines.join("\n")}\n\n達到 50 輪停止：最大特徵值 ≈ ${formatNumber(lambda, 6)}` };
 }
 
 function updateEigen() {
   const matrix = getSquareMatrix(els.eigenTarget.value);
   if (!matrix) {
-    els.eigenOutput.textContent = "目標矩陣不是方陣，無法計算 det(A-lambda I)=0 與特徵值。";
-    els.powerOutput.textContent = "Power Method 需要方陣。";
+    els.eigenOutput.textContent = "目標矩陣不是方陣，無法計算特徵方程式與特徵值。";
+    els.powerOutput.textContent = "冪次法需要方陣。";
     return;
   }
   try {
     const power = runPowerMethod(matrix);
     const analysis = eigenAnalysis(matrix);
     els.eigenOutput.textContent = [
-      "det(A-lambda I)=0",
+      "特徵方程式：行列式(矩陣 - 特徵值乘以單位矩陣) = 0",
       "",
-      ...analysis.values.map((value, i) => `lambda${i + 1} = ${formatNumber(math.re(value), 6)}`),
+      ...analysis.values.map((value, i) => `第 ${i + 1} 個特徵值 = ${formatNumber(math.re(value), 6)}`),
       "",
-      `最大特徵值 lambda max = ${formatNumber(math.re(analysis.maxValue), 6)}`,
-      `對應特徵向量 v = [${analysis.vector.map((v) => formatNumber(math.re(v), 6)).join(", ")}]`,
+      `最大特徵值 = ${formatNumber(math.re(analysis.maxValue), 6)}`,
+      `對應特徵向量 = [${analysis.vector.map((v) => formatNumber(math.re(v), 6)).join(", ")}]`,
     ].join("\n");
     els.powerOutput.textContent = power.detail;
   } catch (error) {
@@ -231,7 +231,7 @@ function updateEigen() {
     try {
       els.powerOutput.textContent = runPowerMethod(matrix).detail;
     } catch (powerError) {
-      els.powerOutput.textContent = `Power Method 計算失敗：${powerError.message}`;
+      els.powerOutput.textContent = `冪次法計算失敗：${powerError.message}`;
     }
   }
 }
@@ -239,7 +239,7 @@ function updateEigen() {
 function runAhp() {
   try {
     const matrix = parseMatrix(els.matrixInput.value);
-    if (matrix.length !== matrix[0].length) throw new Error("AHP 需要方陣");
+    if (matrix.length !== matrix[0].length) throw new Error("層級分析需要方陣");
     const power = runPowerMethod(matrix);
     const n = matrix.length;
     const riTable = { 1: 0, 2: 0, 3: 0.58, 4: 0.9, 5: 1.12, 6: 1.24, 7: 1.32, 8: 1.41, 9: 1.45, 10: 1.49 };
@@ -247,15 +247,15 @@ function runAhp() {
     const ri = riTable[n] ?? 1.49;
     const cr = ri === 0 ? 0 : ci / ri;
     els.ahpOutput.textContent = [
-      `lambda max = ${formatNumber(power.lambda, 6)}`,
-      `CI = (lambda max - n) / (n - 1) = ${formatNumber(ci, 6)}`,
-      `RI = ${ri}`,
-      `CR = CI / RI = ${formatNumber(cr, 6)}`,
+      `最大特徵值 = ${formatNumber(power.lambda, 6)}`,
+      `一致性指標 = (最大特徵值 - 階數) / (階數 - 1) = ${formatNumber(ci, 6)}`,
+      `隨機指標 = ${ri}`,
+      `一致性比率 = 一致性指標 / 隨機指標 = ${formatNumber(cr, 6)}`,
       "",
-      cr < 0.1 ? "CR < 0.1\n一致性通過" : "CR > 0.1\n一致性不通過",
+      cr < 0.1 ? "一致性比率 < 0.1\n一致性通過" : "一致性比率 > 0.1\n一致性不通過",
     ].join("\n");
   } catch (error) {
-    els.ahpOutput.textContent = `AHP 計算失敗：${error.message}`;
+    els.ahpOutput.textContent = `層級分析計算失敗：${error.message}`;
   }
 }
 
@@ -275,7 +275,7 @@ function showFrame(index) {
   state.frameIndex = (index + state.frames.length) % state.frames.length;
   const frame = state.frames[state.frameIndex];
   renderMatrix(els.animationMatrix, state.matrix, frame.activeCells);
-  els.frameLabel.textContent = `Frame ${state.frameIndex + 1} / ${state.frames.length}`;
+  els.frameLabel.textContent = `第 ${state.frameIndex + 1} 格，共 ${state.frames.length} 格`;
   els.frameValue.textContent = `${frame.label} = ${formatNumber(frame.value)}`;
 }
 
@@ -287,8 +287,8 @@ function runAll() {
     state.result = result;
     state.steps = steps;
     state.frames = frames;
-    els.matrixStatus.textContent = `${state.matrix.length} x ${state.matrix[0].length}`;
-    els.kernelStatus.textContent = `${state.kernel.length} x ${state.kernel[0].length}`;
+    els.matrixStatus.textContent = `${state.matrix.length} × ${state.matrix[0].length}`;
+    els.kernelStatus.textContent = `${state.kernel.length} × ${state.kernel[0].length}`;
     renderMatrix(els.resultMatrix, result);
     plotHeatmap(result);
     updateSteps();
@@ -329,7 +329,7 @@ function readExcel(file) {
 async function exportPng() {
   const canvas = await html2canvas(document.getElementById("resultCapture"), { backgroundColor: "#ffffff" });
   const link = document.createElement("a");
-  link.download = "convolution-result.png";
+  link.download = "卷積結果圖片.png";
   link.href = canvas.toDataURL("image/png");
   link.click();
 }
@@ -357,31 +357,31 @@ async function exportPdf() {
   }
 
   pdf.setFontSize(14);
-  pdf.text("Convolution & Eigenvalue Analysis Platform", margin, y);
+  pdf.text("卷積與特徵值分析平台", margin, y);
   y += 10;
   const report = [
-    "Original Matrix:",
+    "原始矩陣：",
     matrixToText(state.matrix),
     "",
-    "Kernel:",
+    "卷積核：",
     matrixToText(state.kernel),
     "",
-    "Convolution Result:",
+    "卷積結果：",
     matrixToText(state.result),
     "",
-    "Eigenvalue Analysis:",
+    "特徵值分析：",
     els.eigenOutput.textContent,
     "",
-    "Power Method:",
+    "冪次法：",
     els.powerOutput.textContent,
     "",
-    "Convolution Steps:",
+    "卷積計算過程：",
     state.steps.map((s) => s.detail).join("\n\n"),
   ].join("\n");
   addWrappedText(report);
   pdf.addPage();
   pdf.addImage(img, "PNG", 10, 12, 190, Math.min(260, (canvas.height * 190) / canvas.width));
-  pdf.save("convolution-analysis-report.pdf");
+  pdf.save("卷積與特徵值分析報告.pdf");
 }
 
 document.getElementById("loadSampleBtn").addEventListener("click", loadSample);
