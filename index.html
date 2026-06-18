@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Convolution & Eigenvalue Analysis Platform</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/mathjs@12.4.2/lib/browser/math.js"></script>
+  <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <p class="eyebrow">Pure Frontend Analysis Tool</p>
+      <h1><span>Convolution & Eigenvalue</span> <span>Analysis Platform</span></h1>
+    </div>
+    <div class="header-actions">
+      <button id="loadSampleBtn" type="button">載入範例</button>
+      <button id="runAllBtn" type="button" class="primary">執行分析</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="panel input-panel">
+      <div class="panel-title">
+        <h2>矩陣輸入</h2>
+        <span id="matrixStatus">等待輸入</span>
+      </div>
+      <textarea id="matrixInput" spellcheck="false" aria-label="原始矩陣輸入"></textarea>
+      <div class="file-row">
+        <label>
+          CSV
+          <input id="csvInput" type="file" accept=".csv,text/csv" />
+        </label>
+        <label>
+          Excel
+          <input id="excelInput" type="file" accept=".xlsx,.xls" />
+        </label>
+      </div>
+    </section>
+
+    <section class="panel input-panel">
+      <div class="panel-title">
+        <h2>卷積核輸入</h2>
+        <span id="kernelStatus">3 x 3</span>
+      </div>
+      <textarea id="kernelInput" spellcheck="false" aria-label="卷積核輸入"></textarea>
+      <div class="mode-grid" role="group" aria-label="卷積模式">
+        <label><input type="radio" name="convMode" value="valid" checked /> Valid</label>
+        <label><input type="radio" name="convMode" value="same" /> Same</label>
+        <label><input type="radio" name="convMode" value="full" /> Full</label>
+        <label><input type="radio" name="convMode" value="correlation" /> Cross Correlation</label>
+      </div>
+    </section>
+
+    <section class="panel results-panel" id="resultCapture">
+      <div class="panel-title">
+        <h2>卷積結果</h2>
+        <div class="button-row">
+          <button id="exportPngBtn" type="button">匯出 PNG</button>
+          <button id="exportPdfBtn" type="button">匯出 PDF</button>
+        </div>
+      </div>
+      <div id="resultMatrix" class="matrix-table empty">尚未計算</div>
+      <div id="heatmap" class="heatmap"></div>
+    </section>
+
+    <section class="panel animation-panel">
+      <div class="panel-title">
+        <h2>Kernel Sliding Animation</h2>
+        <div class="button-row">
+          <button id="prevFrameBtn" type="button">上一格</button>
+          <button id="playBtn" type="button">播放</button>
+          <button id="nextFrameBtn" type="button">下一格</button>
+        </div>
+      </div>
+      <div class="animation-area">
+        <div id="animationMatrix" class="matrix-table compact empty"></div>
+        <div class="frame-info">
+          <strong id="frameLabel">Frame 0 / 0</strong>
+          <p id="frameValue">請先執行分析</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel wide">
+      <div class="panel-title">
+        <h2>卷積過程展開</h2>
+        <select id="stepSelect" aria-label="選擇卷積位置"></select>
+      </div>
+      <pre id="stepDetail">所有位置皆可在計算後展開。</pre>
+    </section>
+
+    <section class="panel eigen-panel">
+      <div class="panel-title">
+        <h2>最大特徵值分析</h2>
+        <select id="eigenTarget">
+          <option value="original">原始矩陣</option>
+          <option value="convolution">卷積結果矩陣</option>
+        </select>
+      </div>
+      <div id="eigenOutput" class="analysis-output">僅支援方陣特徵值分析。</div>
+    </section>
+
+    <section class="panel power-panel">
+      <div class="panel-title">
+        <h2>Power Method 計算過程</h2>
+        <label class="small-input">誤差 <input id="toleranceInput" type="number" step="0.0001" value="0.0001" /></label>
+      </div>
+      <div id="powerOutput" class="analysis-output scroll">等待方陣輸入。</div>
+    </section>
+
+    <section class="panel wide">
+      <div class="panel-title">
+        <h2>AHP 模式</h2>
+        <button id="runAhpBtn" type="button">執行 AHP</button>
+      </div>
+      <div id="ahpOutput" class="analysis-output">輸入成對比較矩陣後可計算 λmax、CI、CR。</div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
